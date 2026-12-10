@@ -3,6 +3,7 @@ import type { Vessel } from '@ais/shared';
 
 export interface VesselProperties {
   mmsi: number;
+  name: string;
   /** Degrees clockwise from north for the marker. */
   rotation: number;
   /** false when neither COG nor heading is known: drawn as a dot, not an arrow. */
@@ -33,7 +34,13 @@ export function toFeatureCollection(vessels: readonly Vessel[]): VesselFeatureCo
         type: 'Feature',
         id: v.mmsi,
         geometry: { type: 'Point', coordinates: [v.lon, v.lat] },
-        properties: { mmsi: v.mmsi, rotation: rotation ?? 0, hasCourse: rotation !== null, moving: (v.sog ?? 0) >= 0.5 },
+        properties: {
+          mmsi: v.mmsi,
+          name: v.name ?? '',
+          rotation: rotation ?? 0,
+          hasCourse: rotation !== null,
+          moving: (v.sog ?? 0) >= 0.5,
+        },
       };
     }),
   };

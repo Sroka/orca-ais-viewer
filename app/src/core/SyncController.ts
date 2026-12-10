@@ -53,7 +53,7 @@ export class SyncController {
   constructor(opts: SyncControllerOptions) {
     this.store = opts.store ?? new VesselStore();
     this.clock = opts.clock ?? new ServerClock();
-    this.sweepIntervalMs = opts.sweepIntervalMs ?? 5000;
+    this.sweepIntervalMs = opts.sweepIntervalMs ?? 1000;
     this.notifyDelayMs = opts.notifyDelayMs ?? 100;
 
     this.subscriptions = new TileSubscriptionManager({

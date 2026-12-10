@@ -1,0 +1,19 @@
+{
+  "name": "@ais/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../.env src/main.ts",
+    "dev": "node --watch --env-file-if-exists=../.env src/main.ts"
+  },
+  "dependencies": {
+    "@ais/shared": "*",
+    "postgres": "^4.3.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2"
+  }
+}

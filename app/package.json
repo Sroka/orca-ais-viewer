@@ -1,0 +1,28 @@
+{
+  "name": "@ais/app",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@ais/shared": "*",
+    "@rnmapbox/maps": "^10.3.19",
+    "expo": "~58.1.2",
+    "expo-build-properties": "~58.0.12",
+    "expo-dev-client": "~58.0.22",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-mmkv": "^4.3.2",
+    "react-native-nitro-modules": "^0.37.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web"
+  },
+  "private": true
+}

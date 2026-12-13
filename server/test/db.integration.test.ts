@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dataTileOf, parseTileKey, tileBBox } from '@ais/shared';
+import { tileKeyAt, parseTileKey, tileBBox } from '@ais/shared';
 import { createPostgisRepository, type VesselRepository } from '../src/db.ts';
 import { vessel } from './fixtures.ts';
 
@@ -15,7 +15,7 @@ describe.skipIf(!url)('PostGIS repository', () => {
   let repo: VesselRepository;
   const base = 990_000_000;
   const now = Date.now();
-  const bbox = tileBBox(parseTileKey(dataTileOf(4.40, 51.90))!);
+  const bbox = tileBBox(parseTileKey(tileKeyAt(4.40, 51.90, 12))!);
 
   beforeAll(async () => {
     repo = await createPostgisRepository(url!);

@@ -1,8 +1,8 @@
 import {
   VESSEL_FRESHNESS_MS,
-  dataTileOf,
   parseTileKey,
   tileBBox,
+  tileKeyAt,
   type TileKey,
   type Vessel,
 } from '@ais/shared';
@@ -52,7 +52,7 @@ export class SnapshotService {
     if (!parsed) throw new Error(`invalid tile ${tile}`);
     const rows = await this.repo.freshInBBox(tileBBox(parsed), serverTime - VESSEL_FRESHNESS_MS);
     // The envelope query also matches points on shared edges; keep exactly
-    // the vessels this tile owns so every vessel lives in one tile.
-    return { serverTime, vessels: rows.filter((v) => dataTileOf(v.lon, v.lat) === tile) };
+    // the vessels this tile owns, matching the clients' tile math.
+    return { serverTime, vessels: rows.filter((v) => tileKeyAt(v.lon, v.lat, parsed.z) === tile) };
   }
 }

@@ -1,9 +1,12 @@
 /**
  * WebSocket protocol between the app and the server.
  *
- * The app subscribes to data tiles (see DATA_TILE_ZOOM). For each new
- * subscription the server answers with a `snapshot` of that tile, then streams
- * `update`s for it until the app unsubscribes.
+ * The app subscribes to slippy-map tiles at any zoom between MIN_TILE_ZOOM and
+ * MAX_TILE_ZOOM (it picks the zoom from the camera). For each new
+ * subscription the server answers with a `snapshot` of that tile, then
+ * streams `update`s for it until the app unsubscribes. A periodic `tick`
+ * tells the client how far its subscriptions are in sync, even for tiles
+ * where nothing moved.
  */
 import type { TileKey } from './tiles.ts';
 
@@ -51,4 +54,6 @@ export type ServerMessage =
       present?: number[];
     }
   | { type: 'update'; tile: TileKey; serverTime: number; vessels: Vessel[] }
+  /** Everything published before `serverTime` has been sent on this connection. */
+  | { type: 'tick'; serverTime: number }
   | { type: 'error'; message: string };

@@ -2,12 +2,13 @@
 export const MIN_VESSEL_ZOOM = 12;
 
 /**
- * Data is partitioned, cached and subscribed to on a fixed z12 tile grid,
- * independent of the camera zoom. Since vessels are only shown at z >= 12, a
- * phone viewport always covers a handful of z12 tiles, and every client and
- * the server agree on the same cache/subscription keys.
+ * Data tiles follow the camera: the tile zoom is the camera zoom rounded
+ * down, so a phone screen always covers a handful of tiles. Zoomed out they
+ * are big (z12, ~6 km at 52°N), zoomed in they are small. Past MAX_TILE_ZOOM
+ * (~600 m) smaller tiles buy nothing but more subscriptions.
  */
-export const DATA_TILE_ZOOM = 12;
+export const MIN_TILE_ZOOM = MIN_VESSEL_ZOOM;
+export const MAX_TILE_ZOOM = 16;
 
 /** Vessels not updated within this window are considered stale and hidden. */
 export const VESSEL_FRESHNESS_MS = 2 * 60 * 1000;

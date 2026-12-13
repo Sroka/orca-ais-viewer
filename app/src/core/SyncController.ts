@@ -1,7 +1,7 @@
 import {
-  DATA_TILE_ZOOM,
   MIN_VESSEL_ZOOM,
   VESSEL_FRESHNESS_MS,
+  tileZoomFor,
   tilesInBBox,
   type BBox,
   type ServerMessage,
@@ -32,7 +32,7 @@ export type ViewportState = 'zoomed-out' | 'too-wide' | 'ok';
 /**
  * Wires the map viewport to the data:
  *
- *   viewport -> z12 tiles -> TileSubscriptionManager (ref-count + grace)
+ *   viewport -> tiles at tileZoomFor(camera zoom) -> TileSubscriptionManager (ref-count + grace)
  *            -> subscribe/unsubscribe over AisConnection (with `since` from the cache)
  *            -> snapshots/updates -> VesselStore -> UI
  */
@@ -49,6 +49,7 @@ export class SyncController {
   private _version = 0;
   private _status: ConnectionStatus = 'closed';
   private _viewport: ViewportState = 'zoomed-out';
+  private _tileZoom = tileZoomFor(MIN_VESSEL_ZOOM);
 
   constructor(opts: SyncControllerOptions) {
     this.store = opts.store ?? new VesselStore();
@@ -72,6 +73,7 @@ export class SyncController {
       onOpen: () => this.subscribeTiles([...this.subscriptions.subscribedTiles]),
       onMessage: (msg) => this.handle(msg),
       onStatus: (status) => {
+        if (status !== 'open') this.store.connectionLost();
         this._status = status;
         this.notify();
       },
@@ -99,18 +101,24 @@ export class SyncController {
     this.listeners.clear();
   }
 
-  /** Feed the visible map bounds; below MIN_VESSEL_ZOOM nothing is subscribed. */
+  /**
+   * Feed the visible map bounds. The tile zoom follows the camera, so the
+   * screen is always covered by a handful of tiles: big ones zoomed out,
+   * small ones zoomed in. Below MIN_VESSEL_ZOOM nothing is subscribed.
+   */
   setViewport(bounds: BBox, zoom: number): void {
     let tiles: TileKey[] = [];
     let state: ViewportState = 'zoomed-out';
+    const tileZoom = tileZoomFor(zoom);
     if (zoom >= MIN_VESSEL_ZOOM) {
-      const found = tilesInBBox(bounds, DATA_TILE_ZOOM, MAX_VISIBLE_TILES);
+      const found = tilesInBBox(bounds, tileZoom, MAX_VISIBLE_TILES);
       state = found ? 'ok' : 'too-wide';
       tiles = found ?? [];
     }
     const before = this.subscriptions.visibleTiles;
     const changed = state !== this._viewport || tiles.length !== before.size || tiles.some((t) => !before.has(t));
     this._viewport = state;
+    this._tileZoom = tileZoom;
     if (!changed) return;
     this.subscriptions.setVisible(tiles);
     this.store.touch(tiles);
@@ -120,9 +128,12 @@ export class SyncController {
   /** Fresh vessels in the tiles on screen. */
   visibleVessels(): Vessel[] {
     const cutoff = this.clock.now() - VESSEL_FRESHNESS_MS;
-    const out: Vessel[] = [];
-    for (const v of this.store.vesselsIn(this.subscriptions.visibleTiles)) if (v.updatedAt > cutoff) out.push(v);
-    return out;
+    return this.store.vesselsIn(this._tileZoom, this.subscriptions.visibleTiles).filter((v) => v.updatedAt > cutoff);
+  }
+
+  /** Zoom of the tiles currently on screen. */
+  get tileZoom(): number {
+    return this._tileZoom;
   }
 
   get status(): ConnectionStatus {
@@ -162,6 +173,10 @@ export class SyncController {
       case 'update':
         this.clock.observe(msg.serverTime);
         this.store.applyUpdate(msg.tile, msg.serverTime, msg.vessels);
+        break;
+      case 'tick':
+        this.clock.observe(msg.serverTime);
+        this.store.tick(msg.serverTime);
         break;
       case 'error':
         console.warn(`ais server: ${msg.message}`);

@@ -1,7 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
-  DATA_TILE_ZOOM,
+  MAX_TILE_ZOOM,
+  MIN_TILE_ZOOM,
   parseTileKey,
   type ClientMessage,
   type ServerMessage,
@@ -17,6 +18,7 @@ const MAX_TILES_PER_CONNECTION = 64;
 const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 /** Slack for reports stamped just before a delta's `since` but committed after it. */
 const SINCE_MARGIN_MS = 5000;
+const TICK_INTERVAL_MS = 5000;
 
 export interface ApiServerDeps {
   hub: TileHub;
@@ -37,6 +39,13 @@ export function createApiServer({ hub, snapshots, stats, log = console.log }: Ap
 
   const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 64 * 1024 });
 
+  // Lets clients advance the sync point of quiet tiles (see VesselStore).
+  const ticker = setInterval(() => {
+    const data = JSON.stringify({ type: 'tick', serverTime: Date.now() } satisfies ServerMessage);
+    for (const ws of wss.clients) if (ws.bufferedAmount < MAX_BUFFERED_BYTES) ws.send(data);
+  }, TICK_INTERVAL_MS);
+  http.on('close', () => clearInterval(ticker));
+
   wss.on('connection', (ws) => {
     const tiles = new Set<TileKey>();
     const subscriber: Subscriber = {
@@ -54,7 +63,7 @@ export function createApiServer({ hub, snapshots, stats, log = console.log }: Ap
     const subscribe = async ({ tile, since }: TileSubscription) => {
       if (tiles.has(tile)) return;
       const parsed = parseTileKey(tile);
-      if (!parsed || parsed.z !== DATA_TILE_ZOOM) return reply({ type: 'error', message: `bad tile ${tile}` });
+      if (!parsed || parsed.z < MIN_TILE_ZOOM || parsed.z > MAX_TILE_ZOOM) return reply({ type: 'error', message: `bad tile ${tile}` });
       if (tiles.size >= MAX_TILES_PER_CONNECTION) return reply({ type: 'error', message: 'too many tiles' });
 
       // Register before querying so no update published meanwhile is lost.

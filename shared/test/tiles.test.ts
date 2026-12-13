@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dataTileOf, lonLatToTile, parseTileKey, tileBBox, tileKey, tilesInBBox, wrapLon } from '../src/tiles.ts';
+import { ancestorAt, childrenOf, tileKeyAt, lonLatToTile, tileZoomFor, parseTileKey, tileBBox, tileKey, tilesInBBox, wrapLon } from '../src/tiles.ts';
 
 describe('tile math', () => {
   it('maps known coordinates to slippy tiles', () => {
@@ -18,7 +18,7 @@ describe('tile math', () => {
     const t = { z: 12, x: 2200, y: 1343 };
     const b = tileBBox(t);
     expect(lonLatToTile((b.west + b.east) / 2, (b.north + b.south) / 2, 12)).toEqual(t);
-    expect(dataTileOf((b.west + b.east) / 2, (b.north + b.south) / 2)).toBe('12/2200/1343');
+    expect(tileKeyAt((b.west + b.east) / 2, (b.north + b.south) / 2, 12)).toBe('12/2200/1343');
   });
 
   it('parses and validates keys', () => {
@@ -57,5 +57,23 @@ describe('tilesInBBox', () => {
 
   it('refuses to enumerate too many tiles', () => {
     expect(tilesInBBox({ west: -10, east: 10, south: -10, north: 10 }, 12, 64)).toBeNull();
+  });
+});
+
+describe('tile hierarchy', () => {
+  it('picks the tile zoom from the camera zoom, clamped to the data range', () => {
+    expect(tileZoomFor(12)).toBe(12);
+    expect(tileZoomFor(13.99)).toBe(13);
+    expect(tileZoomFor(9)).toBe(12);
+    expect(tileZoomFor(20)).toBe(16);
+  });
+
+  it('relates parents and children', () => {
+    const t = lonLatToTile(13.3777, 52.5163, 15);
+    expect(ancestorAt(t, 12)).toEqual(lonLatToTile(13.3777, 52.5163, 12));
+    const kids = childrenOf(t);
+    expect(kids).toHaveLength(4);
+    for (const k of kids) expect(ancestorAt(k, 15)).toEqual(t);
+    expect(kids).toContainEqual(lonLatToTile(13.3777, 52.5163, 16));
   });
 });

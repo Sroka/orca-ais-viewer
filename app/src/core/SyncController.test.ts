@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { tileBBox, parseTileKey, type ClientMessage, type ServerMessage } from '@ais/shared';
+import { childrenOf, parseTileKey, tileBBox, tileKey, type ClientMessage, type ServerMessage } from '@ais/shared';
 import type { SocketLike } from './AisConnection';
 import { ServerClock } from './ServerClock';
 import { SyncController } from './SyncController';
@@ -70,7 +70,7 @@ describe('SyncController', () => {
 
   it('subscribes to visible tiles and renders what arrives', () => {
     const { c, socket } = setup();
-    c.setViewport(viewOf(T1), 13);
+    c.setViewport(viewOf(T1), 12.5);
     expect(socket().sent).toEqual([{ type: 'subscribe', tiles: [{ tile: T1 }] }]);
 
     socket().receive({ type: 'snapshot', tile: T1, serverTime: NOW, vessels: [v(1, T1, NOW - 1000)] });
@@ -80,29 +80,29 @@ describe('SyncController', () => {
 
   it('does not resend on camera moves within the same tiles', () => {
     const { c, socket } = setup();
-    c.setViewport(viewOf(T1), 13);
-    c.setViewport(viewOf(T1), 13.5);
+    c.setViewport(viewOf(T1), 12.5);
+    c.setViewport(viewOf(T1), 12.9);
     expect(socket().sent).toHaveLength(1);
   });
 
   it('pans away and back: renders from cache instantly, resubscribes with since', () => {
     const { c, socket } = setup();
-    c.setViewport(viewOf(T1), 13);
+    c.setViewport(viewOf(T1), 12.5);
     socket().receive({ type: 'snapshot', tile: T1, serverTime: NOW, vessels: [v(1, T1, NOW - 1000)] });
 
-    c.setViewport(viewOf(T2), 13);
+    c.setViewport(viewOf(T2), 12.5);
     expect(c.visibleVessels()).toEqual([]);
     vi.advanceTimersByTime(1000); // grace period over
     expect(socket().sent.at(-1)).toEqual({ type: 'unsubscribe', tiles: [T1] });
 
-    c.setViewport(viewOf(T1), 13);
+    c.setViewport(viewOf(T1), 12.5);
     expect(c.visibleVessels().map((x) => x.mmsi)).toEqual([1]); // before any network reply
     expect(socket().sent.at(-1)).toEqual({ type: 'subscribe', tiles: [{ tile: T1, since: NOW }] });
   });
 
   it('resubscribes everything after a reconnect', () => {
     const { c, socket, sockets } = setup();
-    c.setViewport(viewOf(T1), 13);
+    c.setViewport(viewOf(T1), 12.5);
     socket().receive({ type: 'snapshot', tile: T1, serverTime: NOW, vessels: [] });
     socket().drop();
     vi.advanceTimersByTime(1000);
@@ -113,7 +113,7 @@ describe('SyncController', () => {
 
   it('hides vessels older than two minutes', () => {
     const { c, socket } = setup();
-    c.setViewport(viewOf(T1), 13);
+    c.setViewport(viewOf(T1), 12.5);
     socket().receive({
       type: 'snapshot',
       tile: T1,
@@ -127,9 +127,36 @@ describe('SyncController', () => {
     const { c, socket } = setup();
     const listener = vi.fn();
     c.subscribe(listener);
-    c.setViewport(viewOf(T1), 13);
+    c.setViewport(viewOf(T1), 12.5);
     for (let i = 0; i < 5; i++) socket().receive({ type: 'update', tile: T1, serverTime: NOW, vessels: [v(i, T1, NOW)] });
     vi.advanceTimersByTime(100);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches to smaller tiles when zooming in, served from the parent cache', () => {
+    const { c, socket } = setup();
+    c.setViewport(viewOf(T1), 12.5);
+    socket().receive({ type: 'snapshot', tile: T1, serverTime: NOW, vessels: [v(1, T1, NOW)] });
+
+    // Zoom in on T1's north-west quarter: z13 tiles now.
+    const child = tileKey(childrenOf(parseTileKey(T1)!)[0]!);
+    c.setViewport(viewOf(child), 13.4);
+    expect(c.tileZoom).toBe(13);
+    const sub = socket().sent.at(-1);
+    expect(sub).toEqual({ type: 'subscribe', tiles: [{ tile: child, since: NOW }] });
+    // T1 is kept during its grace period, then released.
+    vi.advanceTimersByTime(1000);
+    expect(socket().sent.at(-1)).toEqual({ type: 'unsubscribe', tiles: [T1] });
+  });
+
+  it('advances quiet tiles with server ticks', () => {
+    const { c, socket } = setup();
+    c.setViewport(viewOf(T1), 12.5);
+    socket().receive({ type: 'snapshot', tile: T1, serverTime: NOW, vessels: [] });
+    socket().receive({ type: 'tick', serverTime: NOW + 5000 });
+    c.setViewport(viewOf(T2), 12.5);
+    vi.advanceTimersByTime(1000);
+    c.setViewport(viewOf(T1), 12.5);
+    expect(socket().sent.at(-1)).toEqual({ type: 'subscribe', tiles: [{ tile: T1, since: NOW + 5000 }] });
   });
 });

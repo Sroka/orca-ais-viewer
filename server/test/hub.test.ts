@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dataTileOf, type ServerMessage } from '@ais/shared';
+import { tileKeyAt, type ServerMessage } from '@ais/shared';
 import { TileHub, type Subscriber } from '../src/hub.ts';
 import { vessel } from './fixtures.ts';
 
@@ -9,8 +9,8 @@ const recorder = () => {
   return { sub, got };
 };
 
-const A = dataTileOf(4.40, 51.90);
-const B = dataTileOf(4.50, 51.90);
+const A = tileKeyAt(4.40, 51.90, 12);
+const B = tileKeyAt(4.50, 51.90, 12);
 
 describe('TileHub', () => {
   it('delivers updates only to subscribers of the vessel tile', () => {
@@ -55,5 +55,39 @@ describe('TileHub', () => {
     hub.publish([vessel(1, 4.40, 51.90, 1)], 1);
     expect(a.got).toEqual([]);
     expect(hub.stats.tiles).toBe(0);
+  });
+});
+
+describe('TileHub with mixed zoom levels', () => {
+  it('delivers a vessel to subscribed tiles at every zoom that contains it', () => {
+    const hub = new TileHub();
+    const coarse = recorder();
+    const fine = recorder();
+    const elsewhere = recorder();
+    hub.subscribe(coarse.sub, tileKeyAt(4.40, 51.90, 12));
+    hub.subscribe(fine.sub, tileKeyAt(4.40, 51.90, 15));
+    hub.subscribe(elsewhere.sub, tileKeyAt(4.43, 51.90, 15)); // same z12 tile, other z15 tile
+    hub.publish([vessel(1, 4.40, 51.90, 1)], 1);
+    expect(coarse.got).toHaveLength(1);
+    expect(fine.got).toHaveLength(1);
+    expect(elsewhere.got).toHaveLength(0);
+    expect(hub.stats.zooms).toEqual({ 12: 1, 15: 2 });
+  });
+
+  it('tells a fine tile when a vessel leaves it within the same coarse tile', () => {
+    const hub = new TileHub();
+    const fine = recorder();
+    hub.subscribe(fine.sub, tileKeyAt(4.40, 51.90, 15));
+    hub.publish([vessel(1, 4.40, 51.90, 1)], 1);
+    hub.publish([vessel(1, 4.43, 51.90, 2)], 2);
+    expect(fine.got.map((m) => m.type === 'update' && m.vessels[0]?.lon)).toEqual([4.40, 4.43]);
+  });
+
+  it('forgets a zoom level once its last tile is unsubscribed', () => {
+    const hub = new TileHub();
+    const a = recorder();
+    hub.subscribe(a.sub, tileKeyAt(4.40, 51.90, 14));
+    hub.unsubscribe(a.sub, tileKeyAt(4.40, 51.90, 14));
+    expect(hub.stats.zooms).toEqual({});
   });
 });

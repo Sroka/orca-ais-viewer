@@ -1,13 +1,13 @@
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import { dataTileOf, type ClientMessage, type ServerMessage } from '@ais/shared';
+import { tileKeyAt, type ClientMessage, type ServerMessage } from '@ais/shared';
 import { TileHub } from '../src/hub.ts';
 import { SnapshotService } from '../src/snapshots.ts';
 import { createApiServer, parseClientMessage } from '../src/ws-server.ts';
 import { FakeRepo, vessel } from './fixtures.ts';
 
-const TILE = dataTileOf(4.40, 51.90);
+const TILE = tileKeyAt(4.40, 51.90, 12);
 const now = Date.now();
 
 async function setup() {
@@ -74,10 +74,20 @@ describe('API server', () => {
     expect(hub.stats.subscriptions).toBe(0);
   });
 
-  it('rejects tiles on the wrong zoom', async () => {
+  it('serves tiles at any zoom in the supported range', async () => {
+    const { repo, send, next } = await setup();
+    await repo.upsert([vessel(1, 4.40, 51.90, now), vessel(2, 4.43, 51.90, now)]);
+    const fine = tileKeyAt(4.40, 51.90, 15);
+    send({ type: 'subscribe', tiles: [{ tile: fine }] });
+    expect(await next()).toMatchObject({ type: 'snapshot', tile: fine, vessels: [{ mmsi: 1 }] });
+  });
+
+  it('rejects tiles outside the zoom range', async () => {
     const { send, next } = await setup();
     send({ type: 'subscribe', tiles: [{ tile: '11/1/1' }] });
     expect(await next()).toEqual({ type: 'error', message: 'bad tile 11/1/1' });
+    send({ type: 'subscribe', tiles: [{ tile: '17/1/1' }] });
+    expect(await next()).toEqual({ type: 'error', message: 'bad tile 17/1/1' });
   });
 });
 

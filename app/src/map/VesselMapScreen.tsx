@@ -168,7 +168,9 @@ function StatusPill({ vesselCount }: { vesselCount: number }) {
     <View style={styles.chip}>
       <View style={[styles.dot, { backgroundColor: dot }]} />
       <Text style={styles.chipText}>
-        {status === 'open' ? `${vesselCount} vessels · ${subscriptions.subscribedTiles.size} tiles` : status}
+        {status === 'open'
+          ? `${vesselCount} vessels · ${subscriptions.visibleTiles.size} × z${syncController.tileZoom} tiles`
+          : status}
       </Text>
     </View>
   );

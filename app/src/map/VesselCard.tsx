@@ -52,6 +52,9 @@ export function VesselCard({ vessel, onClose, bottomInset }: { vessel: Vessel; o
         <Stat label="HDG" value={fmt(vessel.heading, '°')} />
         <Stat label="Updated" value={`${age}s ago`} />
       </View>
+      <Text style={styles.attribution}>
+        AIS data: Open Waters AIS{vessel.source ? ` · ${vessel.source}` : ''}
+      </Text>
     </View>
   );
 }
@@ -87,5 +90,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   stat: { alignItems: 'flex-start' },
   statLabel: { fontSize: 11, fontWeight: '600', color: colors.muted, letterSpacing: 0.5 },
+  attribution: { fontSize: 11, color: colors.muted },
   statValue: { fontSize: 16, fontWeight: '600', color: colors.ink, fontVariant: ['tabular-nums'], marginTop: 2 },
 });

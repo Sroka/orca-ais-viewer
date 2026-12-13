@@ -2,7 +2,7 @@
  * Slippy-map (Web Mercator, XYZ) tile math shared by the server and the app,
  * so both sides derive identical tile keys from a vessel position.
  */
-import { DATA_TILE_ZOOM } from './constants.ts';
+import { MAX_TILE_ZOOM, MIN_TILE_ZOOM } from './constants.ts';
 
 /** "z/x/y" */
 export type TileKey = string;
@@ -60,9 +60,30 @@ export function lonLatToTile(lon: number, lat: number, z: number): Tile {
   return { z, x: lonToX(lon, n), y: latToY(lat, n) };
 }
 
-/** The data tile (fixed z12 grid) that owns a position. */
-export function dataTileOf(lon: number, lat: number): TileKey {
-  return tileKey(lonLatToTile(lon, lat, DATA_TILE_ZOOM));
+/** Key of the zoom-`z` tile containing a position. */
+export function tileKeyAt(lon: number, lat: number, z: number): TileKey {
+  return tileKey(lonLatToTile(lon, lat, z));
+}
+
+/** Data-tile zoom for a camera zoom: one tile level per camera level, clamped. */
+export function tileZoomFor(cameraZoom: number): number {
+  return clamp(Math.floor(cameraZoom), MIN_TILE_ZOOM, MAX_TILE_ZOOM);
+}
+
+/** The ancestor of `tile` at zoom `z` (z <= tile.z). */
+export function ancestorAt({ z, x, y }: Tile, az: number): Tile {
+  const shift = z - az;
+  return { z: az, x: x >> shift, y: y >> shift };
+}
+
+export function childrenOf({ z, x, y }: Tile): Tile[] {
+  const cz = z + 1;
+  return [
+    { z: cz, x: 2 * x, y: 2 * y },
+    { z: cz, x: 2 * x + 1, y: 2 * y },
+    { z: cz, x: 2 * x, y: 2 * y + 1 },
+    { z: cz, x: 2 * x + 1, y: 2 * y + 1 },
+  ];
 }
 
 export function tileBBox({ z, x, y }: Tile): BBox {

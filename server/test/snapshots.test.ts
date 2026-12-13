@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dataTileOf } from '@ais/shared';
+import { tileKeyAt } from '@ais/shared';
 import { SnapshotService } from '../src/snapshots.ts';
 import { FakeRepo, vessel } from './fixtures.ts';
 
@@ -7,7 +7,7 @@ describe('SnapshotService', () => {
   it('returns only fresh vessels owned by the tile', async () => {
     const repo = new FakeRepo();
     const now = 1_000_000;
-    const tile = dataTileOf(4.40, 51.90);
+    const tile = tileKeyAt(4.40, 51.90, 12);
     await repo.upsert([
       vessel(1, 4.40, 51.90, now - 1000),
       vessel(2, 4.40, 51.90, now - 3 * 60_000), // stale
@@ -22,7 +22,7 @@ describe('SnapshotService', () => {
     const repo = new FakeRepo();
     let now = 0;
     const svc = new SnapshotService(repo, 1000, () => now);
-    const tile = dataTileOf(4.40, 51.90);
+    const tile = tileKeyAt(4.40, 51.90, 12);
     await Promise.all([svc.get(tile), svc.get(tile), svc.get(tile)]);
     now = 999;
     await svc.get(tile);

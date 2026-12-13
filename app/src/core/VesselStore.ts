@@ -91,7 +91,7 @@ export class VesselStore {
     for (const mmsi of [...entry.members]) {
       if (keep.has(mmsi)) continue;
       const v = this.vessels.get(mmsi);
-      if (v && v.updatedAt > serverTime - SNAPSHOT_RACE_MARGIN_MS) continue;
+      if (v && v.receivedAt > serverTime - SNAPSHOT_RACE_MARGIN_MS) continue;
       this.removeVessel(mmsi);
     }
 

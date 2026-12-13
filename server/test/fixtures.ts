@@ -10,6 +10,7 @@ export const vessel = (mmsi: number, lon: number, lat: number, updatedAt: number
   heading: null,
   navStatus: 0,
   updatedAt,
+  receivedAt: updatedAt,
   ...extra,
 });
 
@@ -24,10 +25,14 @@ export class FakeRepo implements VesselRepository {
       this.failNextUpsert = false;
       throw new Error('db down');
     }
+    const written: number[] = [];
     for (const v of vessels) {
       const prev = this.rows.get(v.mmsi);
-      if (!prev || prev.updatedAt <= v.updatedAt) this.rows.set(v.mmsi, { ...v, name: v.name ?? prev?.name });
+      if (prev && prev.updatedAt >= v.updatedAt) continue;
+      this.rows.set(v.mmsi, { ...v, name: v.name ?? prev?.name });
+      written.push(v.mmsi);
     }
+    return written;
   }
 
   async freshInBBox(b: BBox, freshAfter: number) {

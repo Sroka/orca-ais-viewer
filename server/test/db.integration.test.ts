@@ -26,12 +26,13 @@ describe.skipIf(!url)('PostGIS repository', () => {
   });
 
   it('upserts, keeps names, and never lets older reports win', async () => {
-    await repo.upsert([vessel(base + 1, 4.40, 51.90, now - 2000, { name: 'ALPHA', heading: 12 })]);
-    await repo.upsert([vessel(base + 1, 4.401, 51.901, now - 1000)]); // newer, no name
-    await repo.upsert([vessel(base + 1, 4.39, 51.89, now - 5000)]); // older, ignored
+    expect(await repo.upsert([vessel(base + 1, 4.40, 51.90, now - 2000, { name: 'ALPHA', heading: 12 })])).toEqual([base + 1]);
+    expect(await repo.upsert([vessel(base + 1, 4.401, 51.901, now - 1000, { source: 'test' })])).toEqual([base + 1]); // newer, no name
+    expect(await repo.upsert([vessel(base + 1, 4.39, 51.89, now - 5000)])).toEqual([]); // older, ignored
+    expect(await repo.upsert([vessel(base + 1, 4.401, 51.901, now - 1000)])).toEqual([]); // replay, ignored
 
     const [v] = (await repo.freshInBBox(bbox, now - 60_000)).filter((x) => x.mmsi === base + 1);
-    expect(v).toMatchObject({ mmsi: base + 1, name: 'ALPHA', lon: 4.401, lat: 51.901, heading: null, updatedAt: now - 1000 });
+    expect(v).toMatchObject({ mmsi: base + 1, name: 'ALPHA', source: 'test', lon: 4.401, lat: 51.901, heading: null, updatedAt: now - 1000, receivedAt: now - 1000 });
   });
 
   it('filters by bounding box and freshness', async () => {

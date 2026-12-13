@@ -18,8 +18,8 @@ describe('markerRotation', () => {
 describe('toFeatureCollection', () => {
   it('builds point features with marker properties', () => {
     const fc = toFeatureCollection([
-      { mmsi: 1, lat: 1, lon: 2, cog: 45, sog: 5, heading: null, navStatus: 0, updatedAt: 0 },
-      { mmsi: 2, lat: 1, lon: 2, cog: null, sog: null, heading: null, navStatus: 0, updatedAt: 0 },
+      { mmsi: 1, lat: 1, lon: 2, cog: 45, sog: 5, heading: null, navStatus: 0, updatedAt: 0, receivedAt: 0 },
+      { mmsi: 2, lat: 1, lon: 2, cog: null, sog: null, heading: null, navStatus: 0, updatedAt: 0, receivedAt: 0 },
     ]);
     expect(fc.features[0]).toMatchObject({
       id: 1,

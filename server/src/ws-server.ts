@@ -70,7 +70,7 @@ export function createApiServer({ hub, snapshots, stats, log = console.log }: Ap
             type: 'snapshot',
             tile,
             serverTime: snap.serverTime,
-            vessels: snap.vessels.filter((v) => v.updatedAt > since - SINCE_MARGIN_MS),
+            vessels: snap.vessels.filter((v) => v.receivedAt > since - SINCE_MARGIN_MS),
             present: snap.vessels.map((v) => v.mmsi),
           });
         }

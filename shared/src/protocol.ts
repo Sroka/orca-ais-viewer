@@ -19,8 +19,12 @@ export interface Vessel {
   /** True heading, degrees. null = not available. */
   heading: number | null;
   navStatus: number | null;
-  /** When the backend received the report (server clock, epoch ms). */
+  /** Upstream AIS source, kept for attribution. */
+  source?: string;
+  /** When the report was made (epoch ms). Drives freshness and "newer wins". */
   updatedAt: number;
+  /** When the backend stored it (server clock, epoch ms). Drives delta sync. */
+  receivedAt: number;
 }
 
 export interface TileSubscription {

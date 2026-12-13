@@ -16,7 +16,9 @@ services:
     build: { context: ., dockerfile: server/Dockerfile }
     environment:
       DATABASE_URL: postgres://ais:ais@db:5432/ais
-      AISSTREAM_API_KEY: ${AISSTREAM_API_KEY:-}
+      OPENWATERS_TOKEN: ${OPENWATERS_TOKEN:-}
+      OPENWATERS_USER_AGENT: ${OPENWATERS_USER_AGENT:-}
+      INGEST_BBOXES: ${INGEST_BBOXES:-}
     ports: ["8080:8080"]
     depends_on: { db: { condition: service_healthy } }
     restart: unless-stopped

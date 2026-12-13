@@ -1,4 +1,4 @@
-import { connectAisStream } from './ais/aisstream.ts';
+import { connectOpenWaters, parseBoxes } from './ais/openwaters.ts';
 import { createPostgisRepository } from './db.ts';
 import { TileHub } from './hub.ts';
 import { IngestPipeline } from './pipeline.ts';
@@ -14,14 +14,22 @@ const env = (name: string, fallback?: string): string => {
 const PORT = Number(env('PORT', '8080'));
 const FLUSH_INTERVAL_MS = Number(env('FLUSH_INTERVAL_MS', '1000'));
 const RETENTION_MS = 24 * 60 * 60 * 1000;
-const AISSTREAM_API_KEY = env('AISSTREAM_API_KEY');
+/** Default: Rotterdam and Antwerp approaches, sized to stay under the anonymous rate limit. */
+const INGEST_BOXES = parseBoxes(env('INGEST_BBOXES', '[[51.0, 2.5, 52.5, 5.0]]'));
+const OPENWATERS_TOKEN = process.env.OPENWATERS_TOKEN || undefined;
+const OPENWATERS_USER_AGENT = env('OPENWATERS_USER_AGENT', 'orca-ais-viewer/1.0 (challenge demo)');
 
 const repo = await createPostgisRepository(env('DATABASE_URL', 'postgres://ais:ais@localhost:5432/ais'));
 const hub = new TileHub();
 const pipeline = new IngestPipeline(repo, hub);
 const snapshots = new SnapshotService(repo);
 
-const stopIngest = connectAisStream({ apiKey: AISSTREAM_API_KEY, onReport: (r) => pipeline.add(r) });
+const stopIngest = connectOpenWaters({
+  boxes: INGEST_BOXES,
+  token: OPENWATERS_TOKEN,
+  userAgent: OPENWATERS_USER_AGENT,
+  onEvent: (e) => pipeline.add(e),
+});
 const flushTimer = setInterval(() => void pipeline.flush(), FLUSH_INTERVAL_MS);
 const pruneTimer = setInterval(
   () => void repo.pruneOlderThan(Date.now() - RETENTION_MS).catch((e) => console.error('prune failed', e)),

@@ -11,5 +11,5 @@ export const T2 = '12/2101/1350';
 export const T3 = '12/2102/1350';
 
 export function v(mmsi: number, tile: string, updatedAt: number, extra: Partial<Vessel> = {}): Vessel {
-  return { mmsi, ...inTile(tile), cog: 45, sog: 8, heading: null, navStatus: 0, updatedAt, ...extra };
+  return { mmsi, ...inTile(tile), cog: 45, sog: 8, heading: null, navStatus: 0, updatedAt, receivedAt: updatedAt, ...extra };
 }

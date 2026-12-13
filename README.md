@@ -210,6 +210,10 @@ cd app && npx expo run:android   # or: npx expo run:ios
 The Android emulator reaches the host at `ws://10.0.2.2:8080/ws` (the default). On a physical device, set
 `EXPO_PUBLIC_AIS_SERVER_URL=ws://<your-LAN-IP>:8080/ws`.
 
+Gradle needs a JDK and the Android SDK. If they aren't on your path, point to the ones Android Studio installs, e.g.
+`JAVA_HOME=<android-studio>/jbr ANDROID_HOME=~/Android/Sdk`. On Android 17 the first launch asks for
+**Nearby devices** (local network access); allow it, or the app can't reach a server on your machine or LAN.
+
 ## Tests
 
 ```bash
